@@ -1,36 +1,60 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# TechCorp Product Knowledge Chatbot
 
-## Getting Started
+Internal employee chatbot that answers natural-language questions about TechCorp's
+product suite, grounded in the company's own product documentation via
+Retrieval-Augmented Generation (RAG), with runtime switching across Claude,
+OpenAI, and Gemini and per-message token/cost accounting.
 
-First, run the development server:
+This repository is the **specification and knowledge package** for an agentic build
+(Cursor / Composer 2.5). It contains no application code yet — Composer generates the
+app against these docs.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+---
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## How to use this package with Composer 2.5
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. Open this folder as the workspace root in Cursor.
+2. `AGENTS.md` (root) is the always-on operating contract. Composer reads it on every task.
+3. Build in the order defined in `docs/03_BUILD_PLAN.md`. Each task there is self-contained
+   with explicit acceptance criteria. Feed them to Composer one epic at a time, not all at once.
+4. The knowledge base in `knowledge-base/` is real, buildable content — point the ingestion
+   pipeline at it. Do not invent product facts; everything the bot answers must trace to these files.
+5. `config/models.json` is the single source of truth for model IDs, pricing, and context limits.
+   Never hard-code these values anywhere in app code.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Document index
 
-## Learn More
+| File | Purpose | Read when |
+|------|---------|-----------|
+| `AGENTS.md` | Operating rules for the coding agent (stack, conventions, guardrails) | Always |
+| `docs/01_PRD.md` | What we're building and why; users, scope, success criteria | Before any work |
+| `docs/02_TECHNICAL_SPEC.md` | Architecture, RAG design, provider abstraction, API contracts, data model | Before backend work |
+| `docs/03_BUILD_PLAN.md` | Sequenced, agent-executable tasks with Definition of Done | To pick the next task |
+| `docs/04_EVALS.md` | Golden question set + adversarial refusal cases; build this first | Alongside retrieval |
+| `config/models.json` | Model registry: IDs, prices, context windows, descriptions | Provider + cost work |
+| `knowledge-base/` | Mock product docs (5 products) + structured capability matrix | Ingestion + retrieval |
 
-To learn more about Next.js, take a look at the following resources:
+## Recommended build order (summary)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The full plan lives in `docs/03_BUILD_PLAN.md`. In short:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. **KB ingestion + retrieval** (where answer quality lives — do this first)
+2. **Provider abstraction + streaming** (normalize Claude/OpenAI/Gemini behind one interface)
+3. **Usage tracking + cost accounting** (per-message and session totals, context-window warnings)
+4. **Chat UI** (streaming, history, model dropdown, new conversation, usage display)
+5. **Export** (CSV / JSON of session usage)
 
-## Deploy on Vercel
+Build the **eval set (`docs/04_EVALS.md`) in parallel with retrieval**, not at the end —
+it catches the aggregation and multi-turn failures before they hide in a demo.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Default stack
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Next.js (App Router) · Supabase Postgres + pgvector · Vercel AI SDK for provider
+normalization · SSE streaming via route handlers · TypeScript throughout. Rationale and
+alternatives are in `docs/02_TECHNICAL_SPEC.md`.
+
+## A note on freshness
+
+`config/models.json` pricing and context windows were verified against provider docs on
+**2026-06-24**. These numbers move. Re-verify against each provider's live pricing page at
+build time before committing the config. See the file's `_meta` block for source URLs.

@@ -1,0 +1,139 @@
+{
+  "_meta": {
+    "purpose": "Single source of truth for model IDs, pricing, and context windows. Never hard-code these values in app code; read them from here.",
+    "pricingUnit": "USD per 1,000,000 tokens",
+    "pricingModel": "Each model's pricing is an ordered list of tiers selected by INPUT token count. A tier with maxInputTokens=null is the catch-all. Flat-priced models have a single null tier. The cost function must pick the tier whose maxInputTokens >= request input size (or the null tier) and apply input/output rates. Output cost is only knowable after generation completes.",
+    "verifiedOn": "2026-06-24",
+    "freshnessWarning": "Provider prices and context windows change frequently. Re-verify against the live pricing pages below before committing to production. maxOutputTokens values especially should be confirmed against current docs.",
+    "sources": {
+      "anthropic": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "openai": "https://openai.com/api/pricing/",
+      "google": "https://ai.google.dev/gemini-api/docs/pricing"
+    },
+    "crossProviderTokenNote": "Token counts are NOT comparable across providers — each uses a different tokenizer, so identical text yields different token counts and therefore different costs. Do not present cross-provider usage as apples-to-apples.",
+    "cachingNote": "All three providers offer ~90% cached-input discounts. Prompt caching is out of scope for v1 but is the highest-leverage cost lever if added later."
+  },
+
+  "providerFallbackOrder": ["anthropic", "openai", "google"],
+
+  "models": [
+    {
+      "id": "claude-sonnet-4-6",
+      "provider": "anthropic",
+      "providerLabel": "Claude",
+      "displayName": "Claude Sonnet 4.6",
+      "description": "Anthropic's balanced model — strong reasoning and instruction-following at a moderate price. Good default for grounded Q&A.",
+      "default": true,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 64000,
+      "pricing": [
+        { "maxInputTokens": null, "input": 3.0, "output": 15.0 }
+      ]
+    },
+    {
+      "id": "claude-opus-4-8",
+      "provider": "anthropic",
+      "providerLabel": "Claude",
+      "displayName": "Claude Opus 4.8",
+      "description": "Anthropic's flagship — highest reasoning quality for the hardest questions. Most expensive Claude tier.",
+      "default": false,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 64000,
+      "pricing": [
+        { "maxInputTokens": null, "input": 5.0, "output": 25.0 }
+      ]
+    },
+    {
+      "id": "claude-haiku-4-5",
+      "provider": "anthropic",
+      "providerLabel": "Claude",
+      "displayName": "Claude Haiku 4.5",
+      "description": "Anthropic's fastest, cheapest model. Good for routing, classification, and high-volume simple queries. 200K context.",
+      "default": false,
+      "contextWindow": 200000,
+      "maxOutputTokens": 64000,
+      "pricing": [
+        { "maxInputTokens": null, "input": 1.0, "output": 5.0 }
+      ]
+    },
+    {
+      "id": "gpt-5.4",
+      "provider": "openai",
+      "providerLabel": "OpenAI GPT",
+      "displayName": "GPT-5.4",
+      "description": "OpenAI's balanced production model — strong general capability at roughly half the flagship price. Good default for OpenAI.",
+      "default": true,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "pricing": [
+        { "maxInputTokens": null, "input": 2.5, "output": 15.0 }
+      ]
+    },
+    {
+      "id": "gpt-5.5",
+      "provider": "openai",
+      "providerLabel": "OpenAI GPT",
+      "displayName": "GPT-5.5",
+      "description": "OpenAI's current flagship with built-in reasoning, ~1.05M context. Higher cost; reserve for the hardest tasks.",
+      "default": false,
+      "contextWindow": 1050000,
+      "maxOutputTokens": 128000,
+      "pricing": [
+        { "maxInputTokens": null, "input": 5.0, "output": 30.0 }
+      ]
+    },
+    {
+      "id": "gpt-5.4-mini",
+      "provider": "openai",
+      "providerLabel": "OpenAI GPT",
+      "displayName": "GPT-5.4 mini",
+      "description": "OpenAI's cost-optimized model for high-volume work. Cheapest mainstream OpenAI option here.",
+      "default": false,
+      "contextWindow": 400000,
+      "maxOutputTokens": 128000,
+      "pricing": [
+        { "maxInputTokens": null, "input": 0.75, "output": 4.5 }
+      ]
+    },
+    {
+      "id": "gemini-3.5-flash",
+      "provider": "google",
+      "providerLabel": "Gemini",
+      "displayName": "Gemini 3.5 Flash",
+      "description": "Google's fast frontier-class model — strong coding/agentic scores at low cost, flat pricing at any context length. Good default for Gemini.",
+      "default": true,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 64000,
+      "pricing": [
+        { "maxInputTokens": null, "input": 1.5, "output": 9.0 }
+      ]
+    },
+    {
+      "id": "gemini-3.1-pro",
+      "provider": "google",
+      "providerLabel": "Gemini",
+      "displayName": "Gemini 3.1 Pro",
+      "description": "Google's flagship reasoning model. TIERED PRICING: input/output cost rises above 200K input tokens — the cost function must apply the correct band.",
+      "default": false,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 64000,
+      "pricing": [
+        { "maxInputTokens": 200000, "input": 2.0, "output": 12.0 },
+        { "maxInputTokens": null, "input": 4.0, "output": 18.0 }
+      ]
+    },
+    {
+      "id": "gemini-3.1-flash-lite",
+      "provider": "google",
+      "providerLabel": "Gemini",
+      "displayName": "Gemini 3.1 Flash-Lite",
+      "description": "Google's budget model for high-volume, cost-sensitive workloads. Flat pricing.",
+      "default": false,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 64000,
+      "pricing": [
+        { "maxInputTokens": null, "input": 0.25, "output": 1.5 }
+      ]
+    }
+  ]
+}

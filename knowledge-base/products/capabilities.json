@@ -1,0 +1,127 @@
+{
+  "_meta": {
+    "purpose": "Structured, denormalized matrix of product capabilities. Powers aggregation/comparison queries ('which products support SAML 2.0 SSO?', 'compare pricing tiers') that no single prose chunk can answer. Must stay consistent with knowledge-base/products/*.md — those files are the prose source; this is the summary.",
+    "ingestion": "Flatten each product's attributes into (product, attribute, value) rows in the `capabilities` table. Cite these records as sourceChunks when the matrix path answers a query.",
+    "knowledgeBaseId": "techcorp-default"
+  },
+  "products": {
+    "InsightIQ": {
+      "category": "Analytics & dashboards",
+      "pricing_tiers": {
+        "Starter": "$49/user/mo",
+        "Pro": "$99/user/mo",
+        "Enterprise": "Custom (annual contract)"
+      },
+      "sso_saml2": { "supported": true, "tiers": ["Pro", "Enterprise"], "native": false },
+      "scim": { "supported": true, "tiers": ["Enterprise"] },
+      "uptime_sla": { "value": "99.9%", "tiers": ["Enterprise"] },
+      "integrations": {
+        "Salesforce": { "role": "data source", "required_version": "Salesforce REST API v54.0+", "auth": "OAuth 2.0" },
+        "Snowflake": { "role": "data warehouse" },
+        "PostgreSQL": { "role": "database" },
+        "MySQL": { "role": "database" },
+        "Slack": { "role": "alert delivery" }
+      },
+      "api_auth": { "method": "OAuth 2.0 bearer / per-workspace API keys", "error_403": "insufficient scope or plan tier excludes endpoint" },
+      "current_version": { "module": "Analytics", "version": "v4.2", "released": "2026-04-15" }
+    },
+    "FlowDesk": {
+      "category": "Support ticketing & helpdesk",
+      "pricing_tiers": {
+        "Starter": "$29/agent/mo",
+        "Pro": "$69/agent/mo",
+        "Enterprise": "Custom (annual contract)"
+      },
+      "sso_saml2": { "supported": true, "tiers": ["Enterprise"], "native": false },
+      "scim": { "supported": true, "tiers": ["Enterprise"] },
+      "uptime_sla": { "value": "not published below Enterprise; standard support SLAs apply", "tiers": ["Enterprise"] },
+      "support_sla": {
+        "type": "time-to-first-response by priority and plan",
+        "P1": { "definition": "Critical / production down", "Enterprise": "1 hour (24/7)", "Pro": "4 business hours", "Starter": "1 business day" },
+        "P2": { "definition": "High / major function impaired", "Enterprise": "4 hours", "Pro": "8 business hours", "Starter": "2 business days" },
+        "P3": { "definition": "Normal", "Enterprise": "1 business day", "Pro": "2 business days", "Starter": "3 business days" },
+        "P4": { "definition": "Low / cosmetic", "Enterprise": "2 business days", "Pro": "3 business days", "Starter": "5 business days" },
+        "resolution_guarantee": "No fixed minute-level resolution guarantee; continuous best effort with status updates."
+      },
+      "integrations": {
+        "Slack": { "role": "notifications" },
+        "Jira": { "role": "issue linking", "required_version": "Jira Cloud REST API v3" },
+        "Salesforce": { "role": "contact sync (via SyncBridge)" }
+      },
+      "api_auth": { "method": "API key / OAuth 2.0 bearer", "error_403": "scope missing or API channel requires Pro+ plan" }
+    },
+    "SyncBridge": {
+      "category": "Integration platform (iPaaS)",
+      "pricing_tiers": {
+        "Starter": "$79/mo",
+        "Pro": "$199/mo",
+        "Enterprise": "Custom (annual contract)"
+      },
+      "sso_saml2": { "supported": true, "tiers": ["Enterprise"], "native": false },
+      "scim": { "supported": true, "tiers": ["Enterprise"] },
+      "uptime_sla": { "value": "99.9%", "tiers": ["Enterprise"] },
+      "integrations": {
+        "Salesforce": { "role": "bi-directional connector", "required_version": "Salesforce REST API v58.0+ (Winter '24+)", "auth": "OAuth 2.0 connected app", "editions": ["Enterprise", "Unlimited", "Developer"] },
+        "HubSpot": { "role": "bi-directional", "required_version": "HubSpot API v3" },
+        "NetSuite": { "role": "bi-directional", "auth": "SuiteTalk REST TBA" },
+        "Stripe": { "role": "inbound" },
+        "Slack": { "role": "outbound" }
+      },
+      "unsupported_integrations": ["SAP", "Oracle EBS"],
+      "api_auth": { "method": "OAuth 2.0 bearer / scoped API keys", "error_403": "check token scopes, IP allowlist (Enterprise), plan tier, sandbox-vs-production mismatch, rotated key" }
+    },
+    "ShieldID": {
+      "category": "Identity & access management",
+      "pricing_tiers": {
+        "Starter": "$4/user/mo",
+        "Pro": "$7/user/mo",
+        "Enterprise": "Custom (annual contract)"
+      },
+      "sso_saml2": { "supported": true, "tiers": ["Starter", "Pro", "Enterprise"], "native": true },
+      "sso_oidc": { "supported": true, "tiers": ["Starter", "Pro", "Enterprise"] },
+      "scim": { "supported": true, "tiers": ["Pro", "Enterprise"] },
+      "mfa": { "TOTP": ["Starter", "Pro", "Enterprise"], "push": ["Pro", "Enterprise"], "fido2_hardware": ["Enterprise"] },
+      "uptime_sla": { "value": "99.9%", "tiers": ["Enterprise"] },
+      "integrations": {
+        "SAML 2.0 SP": { "role": "SSO" },
+        "OIDC client": { "role": "SSO" },
+        "Workday": { "role": "HR provisioning", "tiers": ["Enterprise"] },
+        "BambooHR": { "role": "HR provisioning", "tiers": ["Enterprise"] }
+      },
+      "api_auth": { "method": "OAuth 2.0; admin-scoped tokens for admin ops", "error_403": "token lacks admin/specific scope or op not in plan tier" }
+    },
+    "LedgerCore": {
+      "category": "Billing & revenue",
+      "pricing_tiers": {
+        "Starter": "0.6% of billed volume",
+        "Pro": "0.4% of billed volume",
+        "Enterprise": "Custom (annual contract)"
+      },
+      "sso_saml2": { "supported": true, "tiers": ["Enterprise"], "native": false },
+      "scim": { "supported": true, "tiers": ["Enterprise"] },
+      "uptime_sla": { "value": "99.9%", "tiers": ["Enterprise"] },
+      "payment_methods": ["credit/debit card", "ACH/bank transfer", "SEPA"],
+      "payment_methods_unsupported": ["cryptocurrency"],
+      "integrations": {
+        "Stripe": { "role": "payment gateway" },
+        "Adyen": { "role": "payment gateway" },
+        "QuickBooks": { "role": "accounting export" },
+        "NetSuite": { "role": "accounting export" },
+        "Salesforce": { "role": "subscription sync (via SyncBridge)" }
+      },
+      "api_auth": { "method": "OAuth 2.0 bearer; signed webhooks", "error_403": "token lacks scope or endpoint not in plan tier" }
+    }
+  },
+  "aggregations": {
+    "sso_saml2_support": {
+      "note": "All five products support SAML 2.0 SSO, but at different tiers. ShieldID supports it natively on all tiers; InsightIQ on Pro and Enterprise; FlowDesk, SyncBridge, and LedgerCore on Enterprise only.",
+      "by_product": {
+        "ShieldID": ["Starter", "Pro", "Enterprise"],
+        "InsightIQ": ["Pro", "Enterprise"],
+        "FlowDesk": ["Enterprise"],
+        "SyncBridge": ["Enterprise"],
+        "LedgerCore": ["Enterprise"]
+      }
+    }
+  }
+}
