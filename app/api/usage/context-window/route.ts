@@ -1,6 +1,8 @@
 import "server-only";
 
 import { getModelById } from "@/lib/models/config";
+import { enforceApiGuards } from "@/lib/rate-limit/enforce";
+import { validateChatRequestLimits } from "@/lib/rate-limit/request-limits";
 import type { ChatRequestBody } from "@/lib/providers/types";
 import { measureContextWindowForMessages } from "@/lib/usage/context-window";
 
@@ -24,6 +26,11 @@ function isContextWindowRequest(
 }
 
 export async function POST(request: Request): Promise<Response> {
+  const guardResponse = await enforceApiGuards(request, "usage");
+  if (guardResponse) {
+    return guardResponse;
+  }
+
   let body: unknown;
   try {
     body = await request.json();
@@ -40,6 +47,11 @@ export async function POST(request: Request): Promise<Response> {
 
   if (body.messages.length === 0) {
     return Response.json({ usedTokens: 0, contextWindow: 0, percent: 0, level: "ok" });
+  }
+
+  const requestLimitError = validateChatRequestLimits(body.messages);
+  if (requestLimitError) {
+    return Response.json({ error: requestLimitError }, { status: 400 });
   }
 
   if (!getModelById(body.model)) {

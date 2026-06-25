@@ -2,6 +2,8 @@ import "server-only";
 
 import { KNOWLEDGE_BASE_ID } from "@/lib/kb/config";
 import { getModelById } from "@/lib/models/config";
+import { enforceApiGuards } from "@/lib/rate-limit/enforce";
+import { validateChatRequestLimits } from "@/lib/rate-limit/request-limits";
 import { streamWithFallback } from "@/lib/providers/index";
 import type {
   ChatMetadataEvent,
@@ -39,6 +41,11 @@ function isChatRequestBody(value: unknown): value is ChatRequestBody {
 }
 
 export async function POST(request: Request): Promise<Response> {
+  const guardResponse = await enforceApiGuards(request, "chat");
+  if (guardResponse) {
+    return guardResponse;
+  }
+
   let body: unknown;
   try {
     body = await request.json();
@@ -55,6 +62,11 @@ export async function POST(request: Request): Promise<Response> {
 
   if (body.messages.length === 0) {
     return Response.json({ error: "messages must not be empty" }, { status: 400 });
+  }
+
+  const requestLimitError = validateChatRequestLimits(body.messages);
+  if (requestLimitError) {
+    return Response.json({ error: requestLimitError }, { status: 400 });
   }
 
   const lastMessage = body.messages[body.messages.length - 1];

@@ -30,14 +30,29 @@ type StreamHandlers = {
   onComplete: (metadata: MessageUsage & { contextWindow: ContextWindowUsage }) => void;
 };
 
+async function parseApiError(response: Response, fallback: string): Promise<string> {
+  const text = await response.text();
+  if (!text) {
+    return fallback;
+  }
+
+  try {
+    const payload = JSON.parse(text) as { error?: string };
+    return payload.error ?? fallback;
+  } catch {
+    return text;
+  }
+}
+
 async function readChatStream(
   response: Response,
   modelId: string,
   handlers: StreamHandlers,
 ): Promise<void> {
   if (!response.ok) {
-    const text = await response.text();
-    throw new Error(text || `Chat request failed (${response.status})`);
+    throw new Error(
+      await parseApiError(response, `Chat request failed (${response.status})`),
+    );
   }
 
   const reader = response.body?.getReader();
